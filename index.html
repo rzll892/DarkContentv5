@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Riz Studio — Kinetic Sketch & Quote Video Maker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="ambient-orb orb-1"></div>
+  <div class="ambient-orb orb-2"></div>
+
+  <header class="topbar glass-panel">
+    <div class="brand">
+      <div class="brand-logo">R</div>
+      <div>
+        <h1>Riz Studio <span class="badge-pro">SCRIBBLE PRO</span></h1>
+        <p>Generator Video Sketsa Pensil &amp; Tipografi Kinetik 1080p</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button type="button" id="btnReplay" class="btn btn-ghost" title="Putar Ulang Animasi">
+        ↻ Putar Ulang
+      </button>
+      <button type="button" id="btnExportPng" class="btn btn-secondary">
+        🖼 Cover PNG
+      </button>
+      <button type="button" id="btnRecordVideo" class="btn btn-primary">
+        ⏺ Rekam &amp; Unduh MP4
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- PANEL KIRI: KONTROL -->
+    <aside class="controls-panel glass-panel">
+      <nav class="tabs-nav" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="tab-visual">1. Visual &amp; Kertas</button>
+        <button type="button" class="tab-btn" data-tab="tab-text">2. Teks &amp; Posisi</button>
+        <button type="button" class="tab-btn" data-tab="tab-caption">3. Caption &amp; Preset</button>
+      </nav>
+
+      <!-- TAB 1: VISUAL, UPLOAD SCRIBBLE & BACKGROUND HITAM/PUTIH -->
+      <section id="tab-visual" class="tab-pane active">
+        <div class="control-group">
+          <div class="group-header">
+            <label>Warna Kertas / Background</label>
+            <div class="bg-mode-pills">
+              <button type="button" id="btnModeDark" class="mode-pill active">⬛ Hitam / Gelap</button>
+              <button type="button" id="btnModeLight" class="mode-pill">⬜ Kertas Putih</button>
+            </div>
+          </div>
+          <div id="themeGrid" class="theme-grid"></div>
+        </div>
+
+        <div class="control-group upload-box">
+          <div class="group-header">
+            <label>Generate Gambar Sendiri ke Sketsa Pensil</label>
+          </div>
+          <label class="file-dropzone" for="imageUploadInput">
+            <input type="file" id="imageUploadInput" accept="image/*" hidden />
+            <span id="uploadFileName">📁 Pilih atau seret gambar (JPG / PNG / WebP)</span>
+            <small>Otomatis diubah menjadi goresan pensil &amp; arsiran sketsa detail</small>
+          </label>
+
+          <div id="customImageControls" class="custom-img-controls hidden">
+            <div class="slider-row">
+              <span>Kepadatan Arsiran Pekat</span>
+              <input type="range" id="scribbleDensity" min="20" max="100" value="80" data-default="80" />
+              <strong id="scribbleDensityVal">80%</strong>
+            </div>
+            <div class="slider-row">
+              <span>Sensitivitas Detail Garis</span>
+              <input type="range" id="scribbleThreshold" min="15" max="95" value="65" data-default="65" />
+              <strong id="scribbleThresholdVal">65%</strong>
+            </div>
+            <div class="toggle-grid compact-toggles">
+              <label class="toggle-item">
+                <input type="checkbox" id="scribbleInvert" />
+                <span>Balik Area Gelap/Terang</span>
+              </label>
+              <button type="button" id="btnClearImage" class="btn btn-xs btn-ghost">Hapus Gambar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label>Gaya Animasi Latar</label>
+          <div id="engineGrid" class="engine-grid"></div>
+        </div>
+
+        <div class="control-row two-col">
+          <div class="control-group">
+            <label for="aspectRatio">Rasio Video</label>
+            <select id="aspectRatio">
+              <option value="9:16">9:16 (TikTok / Reels / Shorts)</option>
+              <option value="4:5">4:5 (Feed Instagram)</option>
+              <option value="1:1">1:1 (Square)</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label for="loopDuration">Durasi Loop</label>
+            <select id="loopDuration"></select>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="slider-row">
+            <span>Kecepatan Pensil &amp; Gerak</span>
+            <input type="range" id="motionSpeed" min="0.4" max="2.0" step="0.1" value="1.0" data-default="1.0" />
+            <strong id="motionSpeedVal">1.0x</strong>
+          </div>
+          <div class="slider-row">
+            <span>Vignette Pinggir</span>
+            <input type="range" id="overlayDim" min="0" max="70" value="16" data-default="16" />
+            <strong id="overlayDimVal">16%</strong>
+          </div>
+        </div>
+
+        <div class="control-group audio-box">
+          <div class="toggle-header">
+            <label for="enableAudio">Audio Ambient (Hujan &amp; Drone Halus)</label>
+            <input type="checkbox" id="enableAudio" />
+          </div>
+          <div class="slider-row">
+            <span>Volume Audio</span>
+            <input type="range" id="audioVolume" min="0" max="100" value="45" data-default="45" />
+            <strong id="audioVolumeVal">45%</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: TEKS, POSISI & TIPOGRAFI -->
+      <section id="tab-text" class="tab-pane">
+        <div class="control-group">
+          <div class="group-header">
+            <label for="topKicker">Label Atas (Kicker)</label>
+          </div>
+          <input type="text" id="topKicker" placeholder="Contoh: RUANG KEPALA" maxlength="40" />
+        </div>
+
+        <div class="control-group">
+          <div class="group-header">
+            <label for="mainQuote">Teks Utama (Gunakan *kata* untuk aksen)</label>
+            <button type="button" id="btnRandomQuote" class="btn btn-xs btn-ghost">🎲 Acak</button>
+          </div>
+          <textarea id="mainQuote" rows="3" placeholder="Tulis kutipan di sini..."></textarea>
+        </div>
+
+        <div class="control-group">
+          <label for="subQuote">Catatan Bawah (Sub-quote)</label>
+          <input type="text" id="subQuote" placeholder="Contoh: Istirahat sebentar, kamu tidak harus kuat setiap saat." maxlength="90" />
+        </div>
+
+        <div class="control-row two-col">
+          <div class="control-group">
+            <label for="fontFamily">Gaya Huruf</label>
+            <select id="fontFamily">
+              <option value="serif">Editorial Serif</option>
+              <option value="sans">Modern Sans</option>
+              <option value="mono">Minimal Typewriter</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label>Perataan Teks</label>
+            <div class="align-group" role="group">
+              <button type="button" class="align-btn active" data-align="left">Kiri</button>
+              <button type="button" class="align-btn" data-align="center">Tengah</button>
+              <button type="button" class="align-btn" data-align="right">Kanan</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="group-header">
+            <label>Posisi Teks di Kanvas</label>
+            <button type="button" id="btnCenterPos" class="btn btn-xs btn-ghost">⌖ Reset Tengah</button>
+          </div>
+          <div class="slider-row">
+            <span>Geser Horizontal (X)</span>
+            <input type="range" id="textPosX" min="-25" max="25" value="0" data-default="0" />
+            <strong id="textPosXVal">0%</strong>
+          </div>
+          <div class="slider-row">
+            <span>Posisi Vertikal (Y)</span>
+            <input type="range" id="textPosY" min="15" max="78" value="20" data-default="20" />
+            <strong id="textPosYVal">20%</strong>
+          </div>
+          <div class="slider-row">
+            <span>Margin Samping</span>
+            <input type="range" id="marginX" min="6" max="22" value="12" data-default="12" />
+            <strong id="marginXVal">12%</strong>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label for="textAnim">Animasi Masuk Teks</label>
+          <select id="textAnim">
+            <option value="blurFocus">Cinematic Soft Focus</option>
+            <option value="fadeLine">Fade Per Baris</option>
+            <option value="spotlight">Word Spotlight</option>
+            <option value="typewriter">Typewriter Halus</option>
+            <option value="static">Statis Bersih</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label>Ukuran &amp; Spasi Tipografi</label>
+          <div class="slider-row">
+            <span>Ukuran Huruf</span>
+            <input type="range" id="fontSize" min="24" max="58" value="40" data-default="40" />
+            <strong id="fontSizeVal">40px</strong>
+          </div>
+          <div class="slider-row">
+            <span>Jarak Antar Baris</span>
+            <input type="range" id="lineHeight" min="1.15" max="1.95" step="0.05" value="1.48" data-default="1.48" />
+            <strong id="lineHeightVal">1.48x</strong>
+          </div>
+          <div class="slider-row">
+            <span>Jarak Antar Huruf</span>
+            <input type="range" id="letterSpacing" min="-1" max="6" step="0.5" value="0.5" data-default="0.5" />
+            <strong id="letterSpacingVal">0.5px</strong>
+          </div>
+          <div class="slider-row">
+            <span>Jarak Atas &amp; Bawah</span>
+            <input type="range" id="blockGap" min="10" max="56" step="2" value="22" data-default="22" />
+            <strong id="blockGapVal">22px</strong>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label for="watermarkText">Watermark Akun</label>
+          <input type="text" id="watermarkText" placeholder="@riz.studio" maxlength="32" />
+        </div>
+
+        <div class="toggle-grid">
+          <label class="toggle-item">
+            <input type="checkbox" id="showText" checked />
+            <span>Tampilkan Teks Utama</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="showDivider" checked />
+            <span>Garis Pembatas Tipis</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="showGlassCard" />
+            <span>Bingkai Kaca Halus</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="showGrain" checked />
+            <span>Tekstur Kertas / Grain</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="loopFadeOut" checked />
+            <span>Fade-Out Akhir Loop</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="showSafeZone" />
+            <span>Panduan Safe-Zone</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- TAB 3: CAPTION & PRESET -->
+      <section id="tab-caption" class="tab-pane">
+        <div class="control-group">
+          <label>Preset Cepat Sekali Klik</label>
+          <div id="presetGrid" class="preset-grid"></div>
+        </div>
+
+        <div class="control-group">
+          <div class="group-header">
+            <label for="topicSelect">Generator Hook &amp; Caption</label>
+            <button type="button" id="btnNewCaption" class="btn btn-xs btn-ghost">↻ Ide Baru</button>
+          </div>
+          <select id="topicSelect"></select>
+        </div>
+
+        <div class="control-group">
+          <div class="group-header">
+            <label>Hook Video</label>
+            <button type="button" id="btnApplyHook" class="btn btn-xs btn-primary">Pasang ke Kanvas</button>
+          </div>
+          <div id="generatedHook" class="hook-preview"></div>
+        </div>
+
+        <div class="control-group">
+          <div class="group-header">
+            <label for="generatedCaption">Caption &amp; Hashtag</label>
+            <button type="button" id="btnCopyCaption" class="btn btn-xs btn-secondary">Salin</button>
+          </div>
+          <textarea id="generatedCaption" rows="6" readonly></textarea>
+        </div>
+
+        <div class="control-group">
+          <button type="button" id="btnResetAll" class="btn btn-ghost full-width">
+            Reset Pengaturan ke Default
+          </button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- PANEL KANAN: PRATINJAU KANVAS -->
+    <section class="preview-stage">
+      <div class="preview-toolbar">
+        <span id="previewMeta" class="meta-badge">9:16 · 10s · Hollow House Scribble</span>
+        <span class="drag-hint">Tips: Seret teks langsung di kanvas</span>
+      </div>
+
+      <div id="canvasFrame" class="canvas-frame ratio-9-16">
+        <canvas id="studioCanvas" width="720" height="1280"></canvas>
+        <div id="snapGuideX" class="snap-guide-x hidden"></div>
+
+        <div id="safeZoneOverlay" class="safe-zone hidden">
+          <div class="safe-top">Area Atas (Kamera / Status)</div>
+          <div class="safe-right">Ikon Like / Komen</div>
+          <div class="safe-bottom">Area Caption &amp; Audio</div>
+        </div>
+      </div>
+
+      <div id="recordStatus" class="record-status glass-panel hidden">
+        <div class="pulse-dot"></div>
+        <span id="recordLabel">Merekam MP4 1080p...</span>
+        <div class="progress-track">
+          <div id="recordProgress" class="progress-fill"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
