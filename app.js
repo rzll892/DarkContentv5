@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'riz_studio_liquid_v9';
+  const STORAGE_KEY = 'riz_studio_liquid_v10';
 
   const DURATION_OPTIONS = [
     { value: 5, label: '5 Detik · Hook Cepat' },
@@ -348,7 +348,7 @@
 
   const DEFAULT_STATE = {
     aspectRatio: '9:16',
-    loopDuration: 10,
+    loopDuration: 15,
     motionSpeed: 1.0,
     engine: 'hollowScribble',
     theme: 'paperWhite',
@@ -590,7 +590,7 @@
   }
 
   // =========================================================================
-  // GENERATOR 5 TEMPLATE ILUSTRASI FIGUR BERBEDA (DIGAMBAR DARI ILUSTRASI SOLID)
+  // GENERATOR 5 TEMPLATE ILUSTRASI FIGUR BERBEDA
   // =========================================================================
   function buildBuiltinTemplateSketch(templateId) {
     const w = 220;
@@ -887,14 +887,15 @@
     ctx.restore();
   }
 
-  // RENDERER SKETSA PENSIL TERPADU (UNTUK TEMPLATE & GAMBAR UNGGAHAN)
+  // RENDERER SKETSA PENSIL TERPADU (ANIMASI PENUH SAMPAI AKHIR DURASI)
   function renderPencilSketchData(sketchData, cx, cy, drawW, drawH, theme, phase, normT, lwScale, isCustomImage = false) {
     const strokes = sketchData.strokes;
     const total = strokes.length;
     if (total === 0) return;
 
-    const revealP = Math.min(1, normT / 0.76);
-    const loopFade = normT > 0.89 ? Math.max(0.24, 1 - (normT - 0.89) / 0.11) : 1;
+    // Menggambar bertahap hingga 92% dari total durasi video (tidak berhenti di detik 7)
+    const revealP = Math.min(1, normT / 0.92);
+    const loopFade = state.loopFadeOut && normT > 0.93 ? Math.max(0.2, 1 - (normT - 0.93) / 0.07) : 1;
 
     const exactStrokeIdx = revealP * total;
     const visibleStrokes = Math.min(total, Math.ceil(exactStrokeIdx));
@@ -910,10 +911,12 @@
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
+    const breathY = Math.sin(phase) * 0.008 * drawH;
+
     for (let s = 0; s < visibleStrokes; s++) {
       const st = strokes[s];
       const pts = st.pts;
-      const isLastDrawing = s === visibleStrokes - 1 && revealP < 0.995;
+      const isLastDrawing = s === visibleStrokes - 1 && revealP < 0.998;
       const subProgress = isLastDrawing ? exactStrokeIdx - Math.floor(exactStrokeIdx) : 1;
       const ptCount = Math.max(2, Math.ceil(pts.length * subProgress));
 
@@ -933,7 +936,6 @@
 
       ctx.beginPath();
       for (let i = 0; i < ptCount; i++) {
-        const breathY = isCustomImage ? 0 : Math.sin(phase) * 0.008 * drawH;
         const px = cx + pts[i][0] * (drawW * 0.5);
         const py = cy + pts[i][1] * (drawH * 0.5) + breathY;
 
@@ -948,7 +950,7 @@
       ctx.stroke();
     }
 
-    if (revealP < 0.995) {
+    if (revealP < 0.998) {
       drawSketchLinePencil(activeTipX, activeTipY, theme, 0.95 * loopFade, lwScale);
     }
 
@@ -1169,7 +1171,7 @@
     const num = Number(val);
     const allowed = DURATION_OPTIONS.map((o) => o.value);
     if (allowed.includes(num)) return num;
-    return 10;
+    return 15;
   }
 
   function loadState() {
@@ -2392,8 +2394,11 @@
     const h = canvas.height;
     const rawElapsed = elapsedReal * Number(state.motionSpeed || 1);
     const tSec = elapsedReal % dur;
-    const normT = (rawElapsed % dur) / dur;
-    const phase = normT * Math.PI * 2;
+    // Pastikan progres 0..1 tidak wrap di tengah ekspor jika motionSpeed > 1
+    const normT = isRecording
+      ? Math.min(0.9999, elapsedReal / dur)
+      : (rawElapsed % dur) / dur;
+    const phase = ((rawElapsed % dur) / dur) * Math.PI * 2;
 
     const theme = getActiveTheme();
     const audioEnergy = getAudioEnergy();
@@ -2467,7 +2472,7 @@
       ctx.restore();
     }
 
-    renderTypography(w, h, theme, tSec, dur);
+    renderTypography(w, h, theme, isRecording ? elapsedReal : tSec, dur);
   }
 
   // MAIN FRAME RENDERER (PRATINJAU)
@@ -2480,20 +2485,36 @@
     requestAnimationFrame(renderFrame);
   }
 
-  // MUAT MP4-MUXER OTOMATIS TANPA PERLU EDIT INDEX.HTML
+  // MUAT MP4-MUXER DARI MULTI-CDN AGAR ANTI-GAGAL DI GITHUB PAGES
   let muxerLoadPromise = null;
   function ensureMp4MuxerLoaded() {
     if (window.Mp4Muxer) return Promise.resolve(window.Mp4Muxer);
     if (muxerLoadPromise) return muxerLoadPromise;
 
-    muxerLoadPromise = new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js';
-      script.async = true;
-      script.onload = () => (window.Mp4Muxer ? resolve(window.Mp4Muxer) : reject(new Error('Mp4Muxer kosong')));
-      script.onerror = () => reject(new Error('Gagal memuat mp4-muxer'));
-      document.head.appendChild(script);
-    });
+    const urls = [
+      'https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js',
+      'https://unpkg.com/mp4-muxer@5.1.3/build/mp4-muxer.min.js'
+    ];
+
+    muxerLoadPromise = (async () => {
+      for (const src of urls) {
+        try {
+          await new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = src;
+            script.crossOrigin = 'anonymous';
+            script.onload = () => (window.Mp4Muxer ? resolve() : reject(new Error('Mp4Muxer kosong')));
+            script.onerror = () => reject(new Error('CDN gagal'));
+            document.head.appendChild(script);
+          });
+          if (window.Mp4Muxer) return window.Mp4Muxer;
+        } catch {
+          // coba CDN berikutnya
+        }
+      }
+      throw new Error('Semua CDN mp4-muxer gagal dimuat');
+    })();
+
     return muxerLoadPromise;
   }
 
@@ -2551,15 +2572,16 @@
     return await offlineCtx.startRendering();
   }
 
-  // PILIH CODEC H.264 YANG DIDUKUNG (UTAMAKAN SOFTWARE ENCODER AGAR TIDAK DROP FRAME)
+  // PILIH CODEC H.264 LEVEL 4.1 / 5.0 UNTUK RESOLUSI 1080x1920
   async function getSupportedH264Config(width, height, fps) {
     const candidates = [
-      'avc1.42002a', // H.264 Baseline Level 4.2
-      'avc1.4d002a', // H.264 Main Level 4.2
-      'avc1.64002a'  // H.264 High Level 4.2
+      'avc1.420029', // Baseline Level 4.1 (mendukung 1080x1920@30fps)
+      'avc1.4d0029', // Main Level 4.1
+      'avc1.640029', // High Level 4.1
+      'avc1.640032'  // High Level 5.0
     ];
     for (const codec of candidates) {
-      for (const accel of ['prefer-software', 'no-preference']) {
+      for (const accel of ['prefer-software', 'no-preference', 'prefer-hardware']) {
         const cfg = {
           codec,
           width,
@@ -2590,7 +2612,7 @@
     updateCanvasDimensions(false);
   }
 
-  // EKSPOR VIDEO MP4 PRESISI (DURASI EKSPLISIT HINGGA 30 DETIK TANPA DROP FRAME)
+  // EKSPOR VIDEO MP4 PRESISI (DURASI EKSPLISIT 5s - 30s TANPA DROP FRAME)
   async function recordAndDownloadVideo() {
     if (isRecording) return;
 
@@ -2600,7 +2622,7 @@
     isRecording = true;
     if (recordStatus) recordStatus.classList.remove('hidden');
     if (recordProgress) recordProgress.style.width = '0%';
-    if (recordLabel) recordLabel.textContent = `Menyiapkan encoder MP4 (${dur} detik)...`;
+    if (recordLabel) recordLabel.textContent = `Menyiapkan MP4 (${dur} detik)...`;
 
     updateCanvasDimensions(true);
     const width = canvas.width % 2 === 0 ? canvas.width : canvas.width - 1;
@@ -2618,7 +2640,7 @@
       const videoConfig = await getSupportedH264Config(width, height, FPS);
 
       if (!videoConfig) {
-        throw new Error('Tidak ada profil H.264 yang didukung perangkat');
+        throw new Error('Tidak ada profil H.264 1080x1920 yang didukung');
       }
 
       const audioBuffer = await renderOfflineAmbientAudio(dur);
@@ -2709,7 +2731,7 @@
           const pct = Math.min(100, Math.round(((frameIdx + 1) / totalFrames) * 100));
           if (recordProgress) recordProgress.style.width = `${pct}%`;
           if (recordLabel) {
-            recordLabel.textContent = `Merender MP4 (${frameIdx + 1}/${totalFrames} frame · ${dur}s)... ${pct}%`;
+            recordLabel.textContent = `Merender MP4 (${exactSec.toFixed(1)}s / ${dur}s)... ${pct}%`;
           }
           await new Promise((r) => setTimeout(r, 0));
         }
@@ -2814,7 +2836,7 @@
       const pct = Math.min(100, Math.round(((frameIdx + 1) / totalFrames) * 100));
       if (recordProgress) recordProgress.style.width = `${pct}%`;
       if (recordLabel) {
-        recordLabel.textContent = `Merekam Video (${exactSec.toFixed(1)}s / ${dur}s)... ${pct}%`;
+        recordLabel.textContent = `Merekam WebM (${exactSec.toFixed(1)}s / ${dur}s)... ${pct}%`;
       }
       frameIdx++;
     }, 1000 / FPS);
