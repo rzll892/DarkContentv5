@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'riz_studio_liquid_v10';
+  const STORAGE_KEY = 'riz_studio_liquid_v11';
 
   const DURATION_OPTIONS = [
     { value: 5, label: '5 Detik · Hook Cepat' },
@@ -887,13 +887,12 @@
     ctx.restore();
   }
 
-  // RENDERER SKETSA PENSIL TERPADU (ANIMASI PENUH SAMPAI AKHIR DURASI)
+  // RENDERER SKETSA PENSIL TERPADU
   function renderPencilSketchData(sketchData, cx, cy, drawW, drawH, theme, phase, normT, lwScale, isCustomImage = false) {
     const strokes = sketchData.strokes;
     const total = strokes.length;
     if (total === 0) return;
 
-    // Menggambar bertahap hingga 92% dari total durasi video (tidak berhenti di detik 7)
     const revealP = Math.min(1, normT / 0.92);
     const loopFade = state.loopFadeOut && normT > 0.93 ? Math.max(0.2, 1 - (normT - 0.93) / 0.07) : 1;
 
@@ -1717,7 +1716,6 @@
   // =========================================================================
   let loopStartTime = performance.now();
   let isRecording = false;
-  let recordedChunks = [];
 
   function replayAnimation() {
     loopStartTime = performance.now();
@@ -1766,12 +1764,10 @@
     drawFloatingDust(cx, cy, boxH, theme, normT, lwScale);
   }
 
-  // 1. HOLLOW HOUSE SCRIBBLE
   function renderHollowScribble(w, h, theme, phase, normT) {
     renderBuiltinTemplate('hollowScribble', w, h, theme, phase, normT);
   }
 
-  // 2. SHATTERED FACADE
   function renderShatteredFacade(w, h, theme, phase, normT) {
     renderBuiltinTemplate('shatteredFacade', w, h, theme, phase, normT);
 
@@ -1805,22 +1801,18 @@
     ctx.restore();
   }
 
-  // 3. HEAVY BURDEN
   function renderHeavyBurden(w, h, theme, phase, normT) {
     renderBuiltinTemplate('heavyBurden', w, h, theme, phase, normT);
   }
 
-  // 4. DISSOLVING ECHO
   function renderDissolvingEcho(w, h, theme, phase, normT) {
     renderBuiltinTemplate('dissolvingEcho', w, h, theme, phase, normT);
   }
 
-  // 5. BROKEN SILHOUETTE
   function renderPencilSketch(w, h, theme, phase, normT) {
     renderBuiltinTemplate('pencilSketch', w, h, theme, phase, normT);
   }
 
-  // ENGINE: KINTSUGI FRACTURES
   function renderFractures(w, h, theme, phase) {
     drawBaseGradient(w, h, theme, phase);
 
@@ -1863,7 +1855,6 @@
     ctx.restore();
   }
 
-  // ENGINE: UNRAVELING INK THREADS
   function renderUnravelingThreads(w, h, theme, phase) {
     drawBaseGradient(w, h, theme, phase);
 
@@ -1892,7 +1883,6 @@
     ctx.restore();
   }
 
-  // ENGINE: LONELY RAIN RIPPLES
   function renderRainRipples(w, h, theme, phase, normT) {
     drawBaseGradient(w, h, theme, phase);
 
@@ -1920,7 +1910,6 @@
     ctx.restore();
   }
 
-  // ENGINE: CITY NIGHT BOKEH
   function renderCityBokeh(w, h, theme, phase, tSec) {
     drawBaseGradient(w, h, theme, phase);
 
@@ -1966,7 +1955,6 @@
     ctx.globalAlpha = 1;
   }
 
-  // ENGINE: AURORA LIQUID MESH
   function renderAuroraMesh(w, h, theme, phase) {
     drawBaseGradient(w, h, theme, phase);
 
@@ -2010,7 +1998,6 @@
     ctx.restore();
   }
 
-  // ENGINE: NIGHT SKY & SHOOTING STARS
   function renderStarfield(w, h, theme, phase, normT) {
     drawBaseGradient(w, h, theme, phase);
 
@@ -2061,7 +2048,6 @@
     ctx.globalAlpha = 1;
   }
 
-  // ENGINE: AUDIO-REACTIVE HORIZON WAVES
   function renderAudioWaves(w, h, theme, phase, audioEnergy) {
     drawBaseGradient(w, h, theme, phase);
 
@@ -2090,7 +2076,6 @@
     ctx.globalAlpha = 1;
   }
 
-  // ENGINE: FLOATING DUST & WARM EMBERS
   function renderFloatingEmbers(w, h, theme, phase, normT) {
     drawBaseGradient(w, h, theme, phase);
 
@@ -2124,7 +2109,7 @@
   }
 
   // =========================================================================
-  // TIPOGRAFI KINETIK (TEGAK PRESISI & ANTI-MIRING)
+  // TIPOGRAFI KINETIK
   // =========================================================================
   function getFontString(weight, sizePx) {
     if (state.fontFamily === 'serif') {
@@ -2387,14 +2372,13 @@
   }
 
   // =========================================================================
-  // CORE SCENE RENDERER (DETERMINISTIK BERDASARKAN DETIK)
+  // CORE SCENE RENDERER
   // =========================================================================
   function drawSceneAtTime(elapsedReal, dur) {
     const w = canvas.width;
     const h = canvas.height;
     const rawElapsed = elapsedReal * Number(state.motionSpeed || 1);
-    const tSec = elapsedReal % dur;
-    // Pastikan progres 0..1 tidak wrap di tengah ekspor jika motionSpeed > 1
+    const tSec = isRecording ? elapsedReal : elapsedReal % dur;
     const normT = isRecording
       ? Math.min(0.9999, elapsedReal / dur)
       : (rawElapsed % dur) / dur;
@@ -2472,10 +2456,9 @@
       ctx.restore();
     }
 
-    renderTypography(w, h, theme, isRecording ? elapsedReal : tSec, dur);
+    renderTypography(w, h, theme, tSec, dur);
   }
 
-  // MAIN FRAME RENDERER (PRATINJAU)
   function renderFrame(now) {
     if (!isRecording) {
       const dur = normalizeDuration(state.loopDuration);
@@ -2485,40 +2468,7 @@
     requestAnimationFrame(renderFrame);
   }
 
-  // MUAT MP4-MUXER DARI MULTI-CDN AGAR ANTI-GAGAL DI GITHUB PAGES
-  let muxerLoadPromise = null;
-  function ensureMp4MuxerLoaded() {
-    if (window.Mp4Muxer) return Promise.resolve(window.Mp4Muxer);
-    if (muxerLoadPromise) return muxerLoadPromise;
-
-    const urls = [
-      'https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js',
-      'https://unpkg.com/mp4-muxer@5.1.3/build/mp4-muxer.min.js'
-    ];
-
-    muxerLoadPromise = (async () => {
-      for (const src of urls) {
-        try {
-          await new Promise((resolve, reject) => {
-            const script = document.createElement('script');
-            script.src = src;
-            script.crossOrigin = 'anonymous';
-            script.onload = () => (window.Mp4Muxer ? resolve() : reject(new Error('Mp4Muxer kosong')));
-            script.onerror = () => reject(new Error('CDN gagal'));
-            document.head.appendChild(script);
-          });
-          if (window.Mp4Muxer) return window.Mp4Muxer;
-        } catch {
-          // coba CDN berikutnya
-        }
-      }
-      throw new Error('Semua CDN mp4-muxer gagal dimuat');
-    })();
-
-    return muxerLoadPromise;
-  }
-
-  // RENDER AUDIO AMBIENT OFFLINE AGAR DURASI AUDIO IDENTIK DENGAN VIDEO
+  // RENDER AUDIO AMBIENT OFFLINE
   async function renderOfflineAmbientAudio(durSec) {
     const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if (!OfflineCtx || !state.enableAudio) return null;
@@ -2572,29 +2522,29 @@
     return await offlineCtx.startRendering();
   }
 
-  // PILIH CODEC H.264 LEVEL 4.1 / 5.0 UNTUK RESOLUSI 1080x1920
   async function getSupportedH264Config(width, height, fps) {
     const candidates = [
-      'avc1.420029', // Baseline Level 4.1 (mendukung 1080x1920@30fps)
-      'avc1.4d0029', // Main Level 4.1
-      'avc1.640029', // High Level 4.1
-      'avc1.640032'  // High Level 5.0
+      'avc1.420028', // Baseline Level 4.0 (paling kompatibel di semua Chrome/Edge)
+      'avc1.4d0028', // Main Level 4.0
+      'avc1.42002a', // Baseline Level 4.2
+      'avc1.64002a'  // High Level 4.2
     ];
     for (const codec of candidates) {
-      for (const accel of ['prefer-software', 'no-preference', 'prefer-hardware']) {
+      for (const accel of ['no-preference', 'prefer-software', 'prefer-hardware']) {
         const cfg = {
           codec,
           width,
           height,
-          bitrate: 7_000_000,
+          bitrate: 6_500_000,
           framerate: fps,
+          bitrateMode: 'variable',
           hardwareAcceleration: accel
         };
         try {
           const res = await VideoEncoder.isConfigSupported(cfg);
           if (res.supported) return cfg;
         } catch {
-          // lanjut kandidat berikutnya
+          // coba kandidat berikutnya
         }
       }
     }
@@ -2612,7 +2562,7 @@
     updateCanvasDimensions(false);
   }
 
-  // EKSPOR VIDEO MP4 PRESISI (DURASI EKSPLISIT 5s - 30s TANPA DROP FRAME)
+  // EKSPOR MP4 DENGAN TIMESTAMP EKSPLISIT (30 FPS x DURASI = PASTI AKURAT)
   async function recordAndDownloadVideo() {
     if (isRecording) return;
 
@@ -2629,25 +2579,34 @@
     const height = canvas.height % 2 === 0 ? canvas.height : canvas.height - 1;
 
     try {
-      if (typeof VideoEncoder === 'undefined') {
-        throw new Error('WebCodecs VideoEncoder tidak tersedia');
+      if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') {
+        throw new Error('Browser ini tidak mendukung WebCodecs VideoEncoder.');
       }
 
-      const MuxerLib = await ensureMp4MuxerLoaded();
+      if (!window.Mp4Muxer) {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js';
+        document.head.appendChild(s);
+        await new Promise((res, rej) => {
+          s.onload = res;
+          s.onerror = () => rej(new Error('Gagal memuat library mp4-muxer dari CDN.'));
+        });
+      }
+
       const FPS = 30;
       const totalFrames = dur * FPS;
-      const frameDurationUs = Math.floor(1_000_000 / FPS);
+      const frameDurationUs = Math.round(1_000_000 / FPS);
       const videoConfig = await getSupportedH264Config(width, height, FPS);
 
       if (!videoConfig) {
-        throw new Error('Tidak ada profil H.264 1080x1920 yang didukung');
+        throw new Error(`Encoder H.264 tidak mendukung ukuran ${width}x${height}.`);
       }
 
       const audioBuffer = await renderOfflineAmbientAudio(dur);
       const hasAudio = Boolean(audioBuffer && typeof AudioEncoder !== 'undefined');
 
-      const muxer = new MuxerLib.Muxer({
-        target: new MuxerLib.ArrayBufferTarget(),
+      const muxer = new window.Mp4Muxer.Muxer({
+        target: new window.Mp4Muxer.ArrayBufferTarget(),
         video: {
           codec: 'avc',
           width,
@@ -2713,17 +2672,15 @@
 
         drawSceneAtTime(exactSec, dur);
 
-        const bitmap = await createImageBitmap(canvas);
-        const frame = new VideoFrame(bitmap, {
+        const frame = new VideoFrame(canvas, {
           timestamp: timestampUs,
           duration: frameDurationUs
         });
 
         videoEncoder.encode(frame, { keyFrame: frameIdx % FPS === 0 });
         frame.close();
-        bitmap.close();
 
-        if (videoEncoder.encodeQueueSize >= 5) {
+        if (videoEncoder.encodeQueueSize > 8) {
           await videoEncoder.flush();
         }
 
@@ -2731,7 +2688,7 @@
           const pct = Math.min(100, Math.round(((frameIdx + 1) / totalFrames) * 100));
           if (recordProgress) recordProgress.style.width = `${pct}%`;
           if (recordLabel) {
-            recordLabel.textContent = `Merender MP4 (${exactSec.toFixed(1)}s / ${dur}s)... ${pct}%`;
+            recordLabel.textContent = `Merender MP4 (${frameIdx + 1}/${totalFrames} frame = ${dur}s)... ${pct}%`;
           }
           await new Promise((r) => setTimeout(r, 0));
         }
@@ -2750,96 +2707,16 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
-
-      isRecording = false;
-      if (btnRecord) btnRecord.disabled = false;
-      if (recordStatus) recordStatus.classList.add('hidden');
-      updateCanvasDimensions(false);
-      replayAnimation();
     } catch (err) {
-      console.warn('Encoder MP4 langsung gagal, menggunakan fallback:', err);
-      fallbackMediaRecorderExport(dur, btnRecord);
-    }
-  }
-
-  function fallbackMediaRecorderExport(dur, btnRecord) {
-    if (typeof MediaRecorder === 'undefined') {
-      alert('Browser Anda belum mendukung ekspor video.');
-      isRecording = false;
-      if (btnRecord) btnRecord.disabled = false;
-      if (recordStatus) recordStatus.classList.add('hidden');
-      updateCanvasDimensions(false);
-      return;
-    }
-
-    if (state.enableAudio) {
-      initWebAudio();
-      syncAudioGain();
-    }
-
-    const FPS = 30;
-    const totalFrames = dur * FPS;
-    const videoStream = canvas.captureStream(0);
-    const videoTrack = videoStream.getVideoTracks()[0];
-    const combinedTracks = [videoTrack];
-
-    if (state.enableAudio && mediaDest) {
-      combinedTracks.push(...mediaDest.stream.getAudioTracks());
-    }
-
-    const finalStream = new MediaStream(combinedTracks);
-    const mime =
-      ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find((m) =>
-        MediaRecorder.isTypeSupported(m)
-      ) || '';
-
-    recordedChunks = [];
-    const recorder = new MediaRecorder(finalStream, {
-      mimeType: mime,
-      videoBitsPerSecond: 8_000_000
-    });
-
-    recorder.ondataavailable = (e) => {
-      if (e.data && e.data.size > 0) recordedChunks.push(e.data);
-    };
-
-    recorder.onstop = () => {
-      const blob = new Blob(recordedChunks, { type: mime || 'video/webm' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `riz-studio-${state.engine}-1080p-${dur}s.webm`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-
+      alert(`Gagal membuat MP4: ${err.message}`);
+      console.error(err);
+    } finally {
       isRecording = false;
       if (btnRecord) btnRecord.disabled = false;
       if (recordStatus) recordStatus.classList.add('hidden');
       updateCanvasDimensions(false);
       replayAnimation();
-    };
-
-    recorder.start(500);
-
-    let frameIdx = 0;
-    const stepTimer = setInterval(() => {
-      if (frameIdx >= totalFrames) {
-        clearInterval(stepTimer);
-        if (recorder.state === 'recording') recorder.stop();
-        return;
-      }
-      const exactSec = frameIdx / FPS;
-      drawSceneAtTime(exactSec, dur);
-      if (videoTrack && typeof videoTrack.requestFrame === 'function') {
-        videoTrack.requestFrame();
-      }
-      const pct = Math.min(100, Math.round(((frameIdx + 1) / totalFrames) * 100));
-      if (recordProgress) recordProgress.style.width = `${pct}%`;
-      if (recordLabel) {
-        recordLabel.textContent = `Merekam WebM (${exactSec.toFixed(1)}s / ${dur}s)... ${pct}%`;
-      }
-      frameIdx++;
-    }, 1000 / FPS);
+    }
   }
 
   // BOOTSTRAP APP
