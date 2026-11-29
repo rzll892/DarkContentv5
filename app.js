@@ -461,7 +461,7 @@
       const gy = -tl - 2 * tc - tr + bl + 2 * bc + br;
       return {
         mag: Math.min(1, Math.hypot(gx, gy) * 0.65),
-        dir: Math.atan2(gy, gx) + Math.PI / 2 // Mengikuti garis tepi (tangent)
+        dir: Math.atan2(gy, gx) + Math.PI / 2
       };
     };
 
@@ -469,7 +469,6 @@
     const hatchStrokes = [];
     const crossStrokes = [];
 
-    // 1. GARIS KONTUR UTAMA (Mengikuti arah tepi objek agar bentuk wajah/tubuh jelas terbaca)
     const edgeStep = Math.max(2, Math.round(3.6 - density * 1.4));
     for (let gy = 2; gy < sh - 2; gy += edgeStep) {
       for (let gx = 2; gx < sw - 2; gx += edgeStep) {
@@ -490,7 +489,6 @@
           const nextSob = getSobel(cx, cy);
           if (nextSob.mag < 0.11) break;
 
-          // Selaraskan arah tangent agar tidak berbalik 180 derajat
           let targetAngle = nextSob.dir;
           const diff = Math.atan2(Math.sin(targetAngle - angle), Math.cos(targetAngle - angle));
           if (Math.abs(diff) > Math.PI / 2) {
@@ -509,7 +507,6 @@
       }
     }
 
-    // 2. ARSIRAN DIAGONAL UTAMA (45° Shading di area bayangan sedang & gelap)
     const shadeStep = Math.max(2, Math.round(4.4 - density * 2.1));
     const minDarkThreshold = Math.max(0.14, 0.72 - threshold * 0.68);
 
@@ -523,7 +520,7 @@
         const pts = [];
         let cx = sx;
         let cy = sy;
-        const baseAngle = -0.78 + (rand() - 0.5) * 0.16; // Diagonal khas arsir tangan
+        const baseAngle = -0.78 + (rand() - 0.5) * 0.16;
         const maxLen = Math.round(7 + dark * 13);
 
         for (let s = 0; s < maxLen; s++) {
@@ -543,7 +540,6 @@
       }
     }
 
-    // 3. ARSIRAN SILANG (-45° Cross-Hatch khusus area paling pekat / rambut / bayangan dalam)
     const deepThreshold = Math.max(0.45, minDarkThreshold + 0.24);
     for (let gy = 3; gy < sh - 3; gy += shadeStep + 1) {
       for (let gx = 3; gx < sw - 3; gx += shadeStep + 1) {
@@ -579,7 +575,6 @@
     hatchStrokes.sort((a, b) => a.avgY - b.avgY);
     crossStrokes.sort((a, b) => a.avgY - b.avgY);
 
-    // Seimbangkan komposisi: kontur utama dulu, lalu arsiran lembut, lalu arsiran pekat
     const cLimit = Math.round(maxStrokes * 0.42);
     const hLimit = Math.round(maxStrokes * 0.36);
     const dLimit = Math.round(maxStrokes * 0.22);
@@ -588,7 +583,6 @@
     const selectedHatches = hatchStrokes.slice(0, hLimit);
     const selectedCross = crossStrokes.slice(0, dLimit);
 
-    // Urutkan per kelompok dari atas ke bawah agar pensil menggambar struktur luar dulu baru mengisi arsir
     return {
       strokes: [...selectedContours, ...selectedHatches, ...selectedCross],
       aspect: sw / sh
@@ -606,13 +600,10 @@
     off.height = h;
     const c = off.getContext('2d');
 
-    // Latar putih bersih agar area hitam terdeteksi sebagai objek yang diarsir
     c.fillStyle = '#ffffff';
     c.fillRect(0, 0, w, h);
 
     if (templateId === 'hollowScribble') {
-      // 1. HOLLOW HOUSE: Siluet manusia menunduk dengan rongga rumah di kepala & tetesan
-      // Bahu & tubuh penuh
       const bodyGrad = c.createLinearGradient(0, 105, 0, 235);
       bodyGrad.addColorStop(0, '#18181b');
       bodyGrad.addColorStop(1, '#52525b');
@@ -625,7 +616,6 @@
       c.closePath();
       c.fill();
 
-      // Lipatan lengan & kerah
       c.strokeStyle = '#ffffff';
       c.lineWidth = 3;
       c.beginPath();
@@ -635,13 +625,11 @@
       c.quadraticCurveTo(156, 205, 154, 236);
       c.stroke();
 
-      // Kepala menunduk penuh (rambut & bayangan wajah)
       c.fillStyle = '#09090b';
       c.beginPath();
       c.ellipse(110, 74, 34, 42, 0, 0, Math.PI * 2);
       c.fill();
 
-      // Rongga rumah bercahaya di dalam kepala
       c.fillStyle = '#ffffff';
       c.beginPath();
       c.moveTo(92, 68);
@@ -654,7 +642,6 @@
       c.closePath();
       c.fill();
 
-      // Garis atap rumah & tetesan hitam dari kepala ke dada
       c.strokeStyle = '#09090b';
       c.lineWidth = 2.5;
       c.beginPath();
@@ -667,20 +654,17 @@
       c.lineTo(114, 146);
       c.stroke();
     } else if (templateId === 'shatteredFacade') {
-      // 2. SHATTERED FACADE: Wajah profil samping menengadah dengan retakan kaca
       const shade = c.createLinearGradient(60, 30, 175, 220);
       shade.addColorStop(0, '#09090b');
       shade.addColorStop(0.55, '#3f3f46');
       shade.addColorStop(1, '#71717a');
       c.fillStyle = shade;
 
-      // Siluet profil samping kepala, hidung, bibir, dagu, leher, & bahu
       c.beginPath();
       c.moveTo(45, 236);
       c.bezierCurveTo(48, 170, 65, 142, 84, 126);
       c.bezierCurveTo(64, 106, 60, 62, 86, 40);
       c.bezierCurveTo(108, 22, 138, 32, 146, 56);
-      // Dahi -> Hidung -> Bibir -> Dagu
       c.lineTo(148, 70);
       c.lineTo(162, 86);
       c.lineTo(149, 91);
@@ -688,12 +672,10 @@
       c.lineTo(149, 105);
       c.lineTo(151, 114);
       c.bezierCurveTo(146, 122, 132, 124, 122, 121);
-      // Leher depan & dada
       c.bezierCurveTo(124, 142, 154, 154, 172, 236);
       c.closePath();
       c.fill();
 
-      // Garis retakan putih tajam membelah wajah & leher
       c.strokeStyle = '#ffffff';
       c.lineWidth = 3.2;
       c.beginPath();
@@ -709,8 +691,6 @@
       c.lineTo(74, 98);
       c.stroke();
     } else if (templateId === 'heavyBurden') {
-      // 3. HEAVY BURDEN: Sosok duduk memeluk lutut dengan gumpalan awan berat di punggung
-      // Awan beban berat di atas punggung
       c.fillStyle = '#18181b';
       c.beginPath();
       c.arc(86, 64, 26, 0, Math.PI * 2);
@@ -719,7 +699,6 @@
       c.arc(98, 76, 24, 0, Math.PI * 2);
       c.fill();
 
-      // Tubuh duduk memeluk lutut di bawah beban
       const bodyGrad = c.createLinearGradient(50, 95, 170, 220);
       bodyGrad.addColorStop(0, '#27272a');
       bodyGrad.addColorStop(1, '#52525b');
@@ -727,14 +706,11 @@
       c.beginPath();
       c.moveTo(52, 215);
       c.bezierCurveTo(44, 165, 64, 118, 102, 114);
-      // Kepala tertunduk ke lutut
       c.arc(124, 122, 20, -Math.PI * 0.8, Math.PI * 0.4);
-      // Lutut & kaki terlipat
       c.bezierCurveTo(156, 128, 174, 164, 164, 215);
       c.closePath();
       c.fill();
 
-      // Garis pemisah lengan memeluk lutut & lantai
       c.strokeStyle = '#ffffff';
       c.lineWidth = 3;
       c.beginPath();
@@ -749,8 +725,6 @@
       c.lineTo(184, 216);
       c.stroke();
     } else if (templateId === 'dissolvingEcho') {
-      // 4. DISSOLVING ECHO: Siluet berjalan menyamping yang terurai ke kiri menjadi garis/debu
-      // Gema bayangan pudar di belakang (kiri)
       c.fillStyle = '#a1a1aa';
       c.beginPath();
       c.ellipse(92, 68, 22, 26, -0.1, 0, Math.PI * 2);
@@ -760,7 +734,6 @@
       c.lineTo(106, 236);
       c.fill();
 
-      // Sosok utama di depan (kanan)
       const mainGrad = c.createLinearGradient(85, 45, 145, 235);
       mainGrad.addColorStop(0, '#09090b');
       mainGrad.addColorStop(1, '#3f3f46');
@@ -776,7 +749,6 @@
       c.closePath();
       c.fill();
 
-      // Sapuan angin putih memotong bagian belakang tubuh (efek terurai)
       c.strokeStyle = '#ffffff';
       c.lineWidth = 3.2;
       for (let y = 55; y <= 210; y += 16) {
@@ -786,18 +758,15 @@
         c.stroke();
       }
     } else {
-      // 5. BROKEN SILHOUETTE: Potret dada & kepala dengan retakan berbentuk hati di tengah dada
       const grad = c.createLinearGradient(0, 35, 0, 235);
       grad.addColorStop(0, '#18181b');
       grad.addColorStop(1, '#52525b');
       c.fillStyle = grad;
 
-      // Kepala miring 3/4
       c.beginPath();
       c.ellipse(112, 68, 30, 38, -0.08, 0, Math.PI * 2);
       c.fill();
 
-      // Bahu & dada
       c.beginPath();
       c.moveTo(36, 236);
       c.bezierCurveTo(40, 152, 66, 124, 110, 122);
@@ -805,7 +774,6 @@
       c.closePath();
       c.fill();
 
-      // Hati putih retak di tengah dada
       c.fillStyle = '#ffffff';
       c.beginPath();
       c.moveTo(110, 198);
@@ -815,7 +783,6 @@
       c.bezierCurveTo(136, 150, 136, 178, 110, 198);
       c.fill();
 
-      // Garis retakan zigzag membelah hati
       c.strokeStyle = '#09090b';
       c.lineWidth = 2.4;
       c.beginPath();
@@ -835,7 +802,6 @@
     });
   }
 
-  // Pre-build semua 5 template sketsa saat startup (super cepat < 15ms)
   const BUILTIN_SKETCH_CACHE = {
     hollowScribble: buildBuiltinTemplateSketch('hollowScribble'),
     shatteredFacade: buildBuiltinTemplateSketch('shatteredFacade'),
@@ -1749,9 +1715,6 @@
   // =========================================================================
   let loopStartTime = performance.now();
   let isRecording = false;
-  let activeRecorder = null;
-  let activeFileExt = 'mp4';
-  let activeChosenMime = 'video/mp4';
   let recordedChunks = [];
 
   function replayAnimation() {
@@ -2421,12 +2384,12 @@
     }
   }
 
-  // MAIN FRAME RENDERER
-  function renderFrame(now) {
+  // =========================================================================
+  // CORE SCENE RENDERER (DETERMINISTIK BERDASARKAN DETIK)
+  // =========================================================================
+  function drawSceneAtTime(elapsedReal, dur) {
     const w = canvas.width;
     const h = canvas.height;
-    const dur = normalizeDuration(state.loopDuration);
-    const elapsedReal = (now - loopStartTime) / 1000;
     const rawElapsed = elapsedReal * Number(state.motionSpeed || 1);
     const tSec = elapsedReal % dur;
     const normT = (rawElapsed % dur) / dur;
@@ -2505,23 +2468,121 @@
     }
 
     renderTypography(w, h, theme, tSec, dur);
+  }
 
-    if (isRecording && activeRecorder && recordProgress && recordLabel) {
-      const pct = Math.min(100, Math.round((elapsedReal / dur) * 100));
-      recordProgress.style.width = `${pct}%`;
-      recordLabel.textContent = `Merekam MP4 Full HD (${Math.min(dur, elapsedReal).toFixed(1)}s / ${dur}s)... ${pct}%`;
+  // MAIN FRAME RENDERER (PRATINJAU)
+  function renderFrame(now) {
+    if (!isRecording) {
+      const dur = normalizeDuration(state.loopDuration);
+      const elapsedReal = (now - loopStartTime) / 1000;
+      drawSceneAtTime(elapsedReal, dur);
+    }
+    requestAnimationFrame(renderFrame);
+  }
 
-      if (elapsedReal >= dur && activeRecorder.state === 'recording') {
-        activeRecorder.stop();
-      }
+  // MUAT MP4-MUXER OTOMATIS TANPA PERLU EDIT INDEX.HTML
+  let muxerLoadPromise = null;
+  function ensureMp4MuxerLoaded() {
+    if (window.Mp4Muxer) return Promise.resolve(window.Mp4Muxer);
+    if (muxerLoadPromise) return muxerLoadPromise;
+
+    muxerLoadPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js';
+      script.async = true;
+      script.onload = () => (window.Mp4Muxer ? resolve(window.Mp4Muxer) : reject(new Error('Mp4Muxer kosong')));
+      script.onerror = () => reject(new Error('Gagal memuat mp4-muxer'));
+      document.head.appendChild(script);
+    });
+    return muxerLoadPromise;
+  }
+
+  // RENDER AUDIO AMBIENT OFFLINE AGAR DURASI AUDIO IDENTIK DENGAN VIDEO
+  async function renderOfflineAmbientAudio(durSec) {
+    const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!OfflineCtx || !state.enableAudio) return null;
+
+    const sampleRate = 44100;
+    const totalSamples = Math.ceil(durSec * sampleRate);
+    const offlineCtx = new OfflineCtx(2, totalSamples, sampleRate);
+
+    const outGain = offlineCtx.createGain();
+    outGain.gain.value = (state.audioVolume / 100) * 0.45;
+    outGain.connect(offlineCtx.destination);
+
+    const noiseLen = sampleRate * 3;
+    const noiseBuffer = offlineCtx.createBuffer(1, noiseLen, sampleRate);
+    const output = noiseBuffer.getChannelData(0);
+    let lastOut = 0.0;
+    for (let i = 0; i < noiseLen; i++) {
+      const white = Math.random() * 2 - 1;
+      output[i] = (lastOut + 0.03 * white) / 1.03;
+      lastOut = output[i];
+      output[i] *= 2.8;
     }
 
-    requestAnimationFrame(renderFrame);
+    const whiteNoise = offlineCtx.createBufferSource();
+    whiteNoise.buffer = noiseBuffer;
+    whiteNoise.loop = true;
+
+    const filter = offlineCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 950;
+
+    const osc1 = offlineCtx.createOscillator();
+    const osc2 = offlineCtx.createOscillator();
+    const droneGain = offlineCtx.createGain();
+    osc1.type = 'sine';
+    osc2.type = 'sine';
+    osc1.frequency.value = 110;
+    osc2.frequency.value = 164.81;
+    droneGain.gain.value = 0.045;
+
+    whiteNoise.connect(filter);
+    filter.connect(outGain);
+    osc1.connect(droneGain);
+    osc2.connect(droneGain);
+    droneGain.connect(outGain);
+
+    whiteNoise.start(0);
+    osc1.start(0);
+    osc2.start(0);
+
+    return await offlineCtx.startRendering();
+  }
+
+  // PILIH CODEC H.264 YANG DIDUKUNG (UTAMAKAN SOFTWARE ENCODER AGAR TIDAK DROP FRAME)
+  async function getSupportedH264Config(width, height, fps) {
+    const candidates = [
+      'avc1.42002a', // H.264 Baseline Level 4.2
+      'avc1.4d002a', // H.264 Main Level 4.2
+      'avc1.64002a'  // H.264 High Level 4.2
+    ];
+    for (const codec of candidates) {
+      for (const accel of ['prefer-software', 'no-preference']) {
+        const cfg = {
+          codec,
+          width,
+          height,
+          bitrate: 7_000_000,
+          framerate: fps,
+          hardwareAcceleration: accel
+        };
+        try {
+          const res = await VideoEncoder.isConfigSupported(cfg);
+          if (res.supported) return cfg;
+        } catch {
+          // lanjut kandidat berikutnya
+        }
+      }
+    }
+    return null;
   }
 
   function exportCoverPng() {
     updateCanvasDimensions(true);
-    renderFrame(performance.now());
+    const dur = normalizeDuration(state.loopDuration);
+    drawSceneAtTime(Math.min(dur * 0.65, dur - 1.2), dur);
     const link = document.createElement('a');
     link.download = `riz-studio-${state.engine}-1080p-${Date.now()}.png`;
     link.href = canvas.toDataURL('image/png');
@@ -2529,15 +2590,9 @@
     updateCanvasDimensions(false);
   }
 
-  function recordAndDownloadVideo() {
+  // EKSPOR VIDEO MP4 PRESISI (DURASI EKSPLISIT HINGGA 30 DETIK TANPA DROP FRAME)
+  async function recordAndDownloadVideo() {
     if (isRecording) return;
-
-    if (typeof MediaRecorder === 'undefined') {
-      alert('Browser Anda belum mendukung perekaman video kanvas langsung.');
-      return;
-    }
-
-    updateCanvasDimensions(true);
 
     const dur = normalizeDuration(state.loopDuration);
     const btnRecord = document.getElementById('btnRecordVideo');
@@ -2545,70 +2600,224 @@
     isRecording = true;
     if (recordStatus) recordStatus.classList.remove('hidden');
     if (recordProgress) recordProgress.style.width = '0%';
-    if (recordLabel) recordLabel.textContent = `Menyiapkan rekaman ${dur} detik...`;
+    if (recordLabel) recordLabel.textContent = `Menyiapkan encoder MP4 (${dur} detik)...`;
+
+    updateCanvasDimensions(true);
+    const width = canvas.width % 2 === 0 ? canvas.width : canvas.width - 1;
+    const height = canvas.height % 2 === 0 ? canvas.height : canvas.height - 1;
+
+    try {
+      if (typeof VideoEncoder === 'undefined') {
+        throw new Error('WebCodecs VideoEncoder tidak tersedia');
+      }
+
+      const MuxerLib = await ensureMp4MuxerLoaded();
+      const FPS = 30;
+      const totalFrames = dur * FPS;
+      const frameDurationUs = Math.floor(1_000_000 / FPS);
+      const videoConfig = await getSupportedH264Config(width, height, FPS);
+
+      if (!videoConfig) {
+        throw new Error('Tidak ada profil H.264 yang didukung perangkat');
+      }
+
+      const audioBuffer = await renderOfflineAmbientAudio(dur);
+      const hasAudio = Boolean(audioBuffer && typeof AudioEncoder !== 'undefined');
+
+      const muxer = new MuxerLib.Muxer({
+        target: new MuxerLib.ArrayBufferTarget(),
+        video: {
+          codec: 'avc',
+          width,
+          height
+        },
+        audio: hasAudio
+          ? {
+              codec: 'aac',
+              numberOfChannels: audioBuffer.numberOfChannels,
+              sampleRate: audioBuffer.sampleRate
+            }
+          : undefined,
+        fastStart: 'in-memory',
+        firstTimestampBehavior: 'offset'
+      });
+
+      const videoEncoder = new VideoEncoder({
+        output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+        error: (e) => console.error('VideoEncoder error:', e)
+      });
+      videoEncoder.configure(videoConfig);
+
+      if (hasAudio) {
+        const audioEncoder = new AudioEncoder({
+          output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+          error: (e) => console.error('AudioEncoder error:', e)
+        });
+
+        audioEncoder.configure({
+          codec: 'mp4a.40.2',
+          numberOfChannels: audioBuffer.numberOfChannels,
+          sampleRate: audioBuffer.sampleRate,
+          bitrate: 128_000
+        });
+
+        const sr = audioBuffer.sampleRate;
+        const chCount = audioBuffer.numberOfChannels;
+        const totalSamples = audioBuffer.length;
+
+        for (let offset = 0; offset < totalSamples; offset += sr) {
+          const count = Math.min(sr, totalSamples - offset);
+          const planar = new Float32Array(count * chCount);
+          for (let ch = 0; ch < chCount; ch++) {
+            planar.set(audioBuffer.getChannelData(ch).subarray(offset, offset + count), ch * count);
+          }
+          const audioData = new AudioData({
+            format: 'f32-planar',
+            sampleRate: sr,
+            numberOfFrames: count,
+            numberOfChannels: chCount,
+            timestamp: Math.round((offset / sr) * 1_000_000),
+            data: planar
+          });
+          audioEncoder.encode(audioData);
+          audioData.close();
+        }
+        await audioEncoder.flush();
+      }
+
+      for (let frameIdx = 0; frameIdx < totalFrames; frameIdx++) {
+        const exactSec = frameIdx / FPS;
+        const timestampUs = frameIdx * frameDurationUs;
+
+        drawSceneAtTime(exactSec, dur);
+
+        const bitmap = await createImageBitmap(canvas);
+        const frame = new VideoFrame(bitmap, {
+          timestamp: timestampUs,
+          duration: frameDurationUs
+        });
+
+        videoEncoder.encode(frame, { keyFrame: frameIdx % FPS === 0 });
+        frame.close();
+        bitmap.close();
+
+        if (videoEncoder.encodeQueueSize >= 5) {
+          await videoEncoder.flush();
+        }
+
+        if (frameIdx % 5 === 0 || frameIdx === totalFrames - 1) {
+          const pct = Math.min(100, Math.round(((frameIdx + 1) / totalFrames) * 100));
+          if (recordProgress) recordProgress.style.width = `${pct}%`;
+          if (recordLabel) {
+            recordLabel.textContent = `Merender MP4 (${frameIdx + 1}/${totalFrames} frame · ${dur}s)... ${pct}%`;
+          }
+          await new Promise((r) => setTimeout(r, 0));
+        }
+      }
+
+      await videoEncoder.flush();
+      videoEncoder.close();
+      muxer.finalize();
+
+      const blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `riz-studio-${state.engine}-1080p-${dur}s.mp4`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+      isRecording = false;
+      if (btnRecord) btnRecord.disabled = false;
+      if (recordStatus) recordStatus.classList.add('hidden');
+      updateCanvasDimensions(false);
+      replayAnimation();
+    } catch (err) {
+      console.warn('Encoder MP4 langsung gagal, menggunakan fallback:', err);
+      fallbackMediaRecorderExport(dur, btnRecord);
+    }
+  }
+
+  function fallbackMediaRecorderExport(dur, btnRecord) {
+    if (typeof MediaRecorder === 'undefined') {
+      alert('Browser Anda belum mendukung ekspor video.');
+      isRecording = false;
+      if (btnRecord) btnRecord.disabled = false;
+      if (recordStatus) recordStatus.classList.add('hidden');
+      updateCanvasDimensions(false);
+      return;
+    }
 
     if (state.enableAudio) {
       initWebAudio();
       syncAudioGain();
     }
 
-    const videoStream = canvas.captureStream(30);
-    const combinedTracks = [...videoStream.getVideoTracks()];
+    const FPS = 30;
+    const totalFrames = dur * FPS;
+    const videoStream = canvas.captureStream(0);
+    const videoTrack = videoStream.getVideoTracks()[0];
+    const combinedTracks = [videoTrack];
 
     if (state.enableAudio && mediaDest) {
       combinedTracks.push(...mediaDest.stream.getAudioTracks());
     }
 
     const finalStream = new MediaStream(combinedTracks);
-
-    const mp4Candidates = [
-      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
-      'video/mp4;codecs=avc1,mp4a.40.2',
-      'video/mp4;codecs=avc1',
-      'video/mp4'
-    ];
-
-    const fallbackCandidates = [
-      'video/webm;codecs=vp9,opus',
-      'video/webm;codecs=vp8,opus',
-      'video/webm'
-    ];
-
-    const supportedMp4 = mp4Candidates.find((m) => MediaRecorder.isTypeSupported(m));
-    activeChosenMime =
-      supportedMp4 || fallbackCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
-    activeFileExt = supportedMp4 ? 'mp4' : 'webm';
-
-    const options = activeChosenMime
-      ? { mimeType: activeChosenMime, videoBitsPerSecond: 8_000_000 }
-      : { videoBitsPerSecond: 8_000_000 };
+    const mime =
+      ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find((m) =>
+        MediaRecorder.isTypeSupported(m)
+      ) || '';
 
     recordedChunks = [];
-    const recorder = new MediaRecorder(finalStream, options);
-    activeRecorder = recorder;
+    const recorder = new MediaRecorder(finalStream, {
+      mimeType: mime,
+      videoBitsPerSecond: 8_000_000
+    });
 
     recorder.ondataavailable = (e) => {
       if (e.data && e.data.size > 0) recordedChunks.push(e.data);
     };
 
     recorder.onstop = () => {
-      const blob = new Blob(recordedChunks, { type: activeChosenMime || 'video/mp4' });
+      const blob = new Blob(recordedChunks, { type: mime || 'video/webm' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `riz-studio-${state.engine}-1080p-${dur}s.${activeFileExt}`;
+      a.download = `riz-studio-${state.engine}-1080p-${dur}s.webm`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
 
       isRecording = false;
-      activeRecorder = null;
       if (btnRecord) btnRecord.disabled = false;
       if (recordStatus) recordStatus.classList.add('hidden');
       updateCanvasDimensions(false);
+      replayAnimation();
     };
 
-    replayAnimation();
-    recorder.start(250);
+    recorder.start(500);
+
+    let frameIdx = 0;
+    const stepTimer = setInterval(() => {
+      if (frameIdx >= totalFrames) {
+        clearInterval(stepTimer);
+        if (recorder.state === 'recording') recorder.stop();
+        return;
+      }
+      const exactSec = frameIdx / FPS;
+      drawSceneAtTime(exactSec, dur);
+      if (videoTrack && typeof videoTrack.requestFrame === 'function') {
+        videoTrack.requestFrame();
+      }
+      const pct = Math.min(100, Math.round(((frameIdx + 1) / totalFrames) * 100));
+      if (recordProgress) recordProgress.style.width = `${pct}%`;
+      if (recordLabel) {
+        recordLabel.textContent = `Merekam Video (${exactSec.toFixed(1)}s / ${dur}s)... ${pct}%`;
+      }
+      frameIdx++;
+    }, 1000 / FPS);
   }
 
   // BOOTSTRAP APP
